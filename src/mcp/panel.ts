@@ -166,9 +166,11 @@ review.onclick = async event => {
     notice.textContent = 'Abre el enlace de la respuesta en el navegador donde autorizaste el caso.'
   }
 }
-form.onsubmit = event => {
+// Un iframe aislado sin allow-forms bloquea el envío antes de emitir submit. El clic, también
+// el que genera Intro en un campo, siempre llega. Se valida aquí y se evita el envío nativo.
+form.querySelector('button').onclick = event => {
   event.preventDefault()
-  if (busy || example || editor.hidden || !current.canPropose) return
+  if (busy || example || editor.hidden || !current.canPropose || !form.reportValidity()) return
   const values = new FormData(form)
   const { rules, version, scenario } = current
   const change = { scenario }

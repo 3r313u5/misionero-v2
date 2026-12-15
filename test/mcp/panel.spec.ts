@@ -12,7 +12,8 @@ function literal(value: unknown) {
 
 // Anfitrión de prueba. El iframe intercambia mensajes MCP Apps con la implementación
 // oficial y el anfitrión reenvía cada acción al servidor real de la prueba en memoria.
-async function openPanel(page: Page, scenario: Scenario, example = false) {
+// Por defecto solo concede allow-scripts, el mínimo con el que debe funcionar el panel.
+async function openPanel(page: Page, scenario: Scenario, example = false, sandbox = 'allow-scripts') {
   const { connect, authorize, web } = protocol()
   const { client } = await connect(example ? undefined : await authorize(true, scenario))
   const [resource] = (await client.listResources()).resources
@@ -27,7 +28,7 @@ async function openPanel(page: Page, scenario: Scenario, example = false) {
     return client.callTool({ name, arguments: args })
   })
   await page.setContent(`<!doctype html><style>body{margin:0}iframe{width:100%;height:100vh;border:0}</style>
-    <output></output><iframe title="MisioNero" sandbox="allow-scripts"></iframe>
+    <output></output><iframe title="MisioNero" sandbox="${sandbox}"></iframe>
     <script>
     const frame = document.querySelector('iframe')
     window.addEventListener('message', async event => {
@@ -72,7 +73,11 @@ test('Academia con teclado, actualización explícita y revisión web segura', a
     await expect(page.locator('output')).toHaveText(origin + '/?scenario=academia')
     await web.decide('invitado-a', 'academia', { version: 2, optionId: 'jueves', action: 'confirm' })
     await panel.getByRole('button', { name: 'Actualizar' }).press('Enter')
-    await expect(panel.getByText('Confirmado en la web', { exact: false })).toBeVisible()
+    // La decisión aparece en el estado del caso y se anuncia en el aviso accesible.
+    const decided = 'Confirmado en la web · Clase del jueves'
+    await expect(panel.getByRole('status')).toContainText('Caso actualizado. ' + decided)
+    await expect(panel.locator('#state')).toContainText(decided)
+    await expect(panel.locator('#state')).toBeVisible()
     await expect(panel.getByText('Proponer cambios')).toBeHidden()
     expect(calls).toHaveLength(2)
   } finally {
@@ -95,6 +100,31 @@ test('Agenda permite excluir un día y corregir una hora sin reenviar todo el ca
     await client.close()
   }
 })
+
+for (const sandbox of ['allow-scripts', 'allow-scripts allow-forms']) {
+  test('Intro valida los campos y envía una sola propuesta con ' + sandbox, async ({ page }) => {
+    const { panel, calls, client, web } = await openPanel(page, 'agenda', false, sandbox)
+    try {
+      await panel.getByText('Proponer cambios').click()
+      const minutes = panel.getByLabel('Minutos')
+      await minutes.fill('50')
+      await panel.getByLabel('Huecos').press('Enter')
+      await expect(minutes).toBeFocused()
+      expect(calls).toHaveLength(0)
+      await minutes.fill('60')
+      await minutes.press('Enter')
+      await expect(panel.getByText('Versión 2')).toBeVisible()
+      await expect(panel.getByRole('status')).toContainText('Caso actualizado')
+      const change = { scenario: 'agenda', minutes: 60 }
+      expect(calls).toEqual([{ name: 'proponer_cambio', arguments: { version: 1, change } }])
+      const { version, rules } = (await web.read('invitado-a', 'agenda')).case
+      expect(version).toBe(2)
+      expect(rules).toMatchObject(change)
+    } finally {
+      await client.close()
+    }
+  })
+}
 
 test('El panel público solo permite refrescar el ejemplo ficticio', async ({ page }) => {
   const { panel, calls, client } = await openPanel(page, 'agenda', true)
