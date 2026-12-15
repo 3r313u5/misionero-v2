@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol viewBox="0 0 24 24" id="cap">
+    <path d="m2 9 10-5 10 5-10 5zM6 11v6q6 5 12 0v-6m4-2v7"/>
+  </symbol>
+  <symbol viewBox="0 0 24 24" id="calendar">
+    <rect x="3" y="5" width="18" height="16" rx="3"/>
+    <path d="M3 10h18M8 3v4m8-4v4M8 14h1m3 0h1m3 0h1m-9 3.5h1m3 0h1"/>
+  </symbol>
+  <symbol viewBox="0 0 24 24" id="recepcion">
+    <path d="M3 14v-2a9 9 0 1 1 18 0v4a5 5 0 0 1-5 5h-3M5 11h2v7H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2Zm14 0h-2v7h2a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2Z"/>
+  </symbol>
+  <symbol viewBox="0 0 24 24" id="planificacion">
+    <rect x="3" y="4" width="18" height="16" rx="3"/>
+    <path d="M7 9h4m-1 3h7m-2 3h2"/>
+  </symbol>
+  <symbol viewBox="0 0 24 24" id="revision">
+    <circle cx="10.5" cy="10.5" r="7.5"/>
+    <path d="m16 16 5 5M7.5 10.5l2 2 4-4"/>
+  </symbol>
+  <symbol viewBox="0 0 24 24" id="registro">
+    <path d="M5 9v9q0 2 2 2h10q2 0 2-2V9m-9 4h4"/>
+    <rect x="3" y="4" width="18" height="5" rx="1.5"/>
+  </symbol>
+  <symbol viewBox="0 0 24 24" id="user">
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M4.5 20q.5-6 7.5-6t7.5 6"/>
+  </symbol>
+  <symbol viewBox="0 0 24 24" id="refresh">
+    <path d="M3 10a9 9 0 0 1 15-4l2.5 3M21 14a9 9 0 0 1-15 4l-2.5-3M21 4v5h-5M3 20v-5h5"/>
+  </symbol>
+  <symbol viewBox="0 0 24 24" id="edit">
+    <path d="M3 7h3m5 0h10M3 17h10m5 0h3"/>
+    <circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>
+  </symbol>
+  <symbol viewBox="0 0 24 24" id="chat">
+    <path d="M9 19H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-5l-4 3zM8 10h8m-8 4h4"/>
+  </symbol>
+  <symbol viewBox="0 0 24 24" id="send">
+    <path d="M12 20V4m-7 7 7-7 7 7"/>
+  </symbol>
+  <symbol viewBox="0 0 24 24" id="copy">
+    <rect x="8" y="8" width="13" height="13" rx="2.5"/>
+    <path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/>
+  </symbol>
+  <symbol viewBox="0 0 24 24" id="arrow"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  <symbol viewBox="0 0 24 24" id="next"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol viewBox="0 0 24 24" id="down"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol viewBox="0 0 24 24" id="close"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol viewBox="0 0 24 24" id="check"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol viewBox="0 0 24 24" id="warn">
+    <circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.2"/>
+  </symbol>
+  <symbol viewBox="0 0 24 24" id="time">
+    <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+  </symbol>
+  <symbol viewBox="0 0 24 24" id="seat">
+    <path d="M5 12V6q0-3 3-3h8q3 0 3 3v6M5 18v3m14-3v3"/>
+    <path d="M3 12a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v4q0 2-2 2H5q-2 0-2-2Z"/>
+  </symbol>
+</svg>

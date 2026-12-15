@@ -1,0 +1,17 @@
+**
+!package.json
+!package-lock.json
+!src/
+!src/**
+!db/
+!db/**
+!public/
+!public/**
+!deploy/
+deploy/*
+!deploy/db.sh
+**/node_modules
+**/.env*
+**/*.pem
+**/*.key
+**/*.log
