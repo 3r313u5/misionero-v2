@@ -9,6 +9,8 @@ MisioNero se plantea con dos vías complementarias:
 - **Chat web propio**, con IA real y en español.
 - **Panel MCP Apps** dentro de asistentes compatibles, como Claude y ChatGPT, sujeto a su disponibilidad. Esta vía aprovecha al asistente anfitrión dentro de su propia interfaz, sin trasladar su suscripción al chat web.
 
+El detalle de la propuesta de arquitectura, pendiente de validación, está en [Propuesta de diseño](docs/diseno.md).
+
 ## Ejemplos previstos
 
 Los ejemplos serán ficticios: una academia y la planificación personal. Incluirán un caso que se comparte con permiso, con una sola decisión y sin ningún envío externo real.
