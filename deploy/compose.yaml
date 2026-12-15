@@ -1,0 +1,72 @@
+services:
+  postgres:
+    image: postgres:18-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: misio
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_64_ADMIN}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    networks:
+      datos:
+        aliases:
+          - postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    cpus: 1.0
+    mem_limit: 512m
+    shm_size: 128m
+    pids_limit: 160
+    stop_grace_period: 60s
+
+  web:
+    image: misionero:${MISIO_SHA:?}
+    pull_policy: never
+    restart: unless-stopped
+    user: node
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    cpus: 1.0
+    mem_limit: 384m
+    pids_limit: 96
+    stop_grace_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - default
+      - datos
+    expose:
+      - "3000"
+    environment:
+      PORT: "3000"
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?}
+      DATABASE_URL: postgresql://misio_app:${SERVICE_PASSWORD_64_APP}@postgres:5432/misio
+      AI_GLOBAL_LIMIT: "0"
+      AI_PER_GUEST_LIMIT: "0"
+      MCP_ENABLED: "${MCP_ENABLED:-false}"
+      MCP_CLIENTS: "${MCP_CLIENTS:-[]}"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/readyz').then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 4s
+      retries: 4
+      start_period: 10s
+
+networks:
+  datos:
+    internal: true
+
+volumes:
+  pgdata:

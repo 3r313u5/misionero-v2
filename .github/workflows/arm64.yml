@@ -1,0 +1,90 @@
+name: Verificación en Linux ARM64
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Comprobar tipos y ejecutar pruebas sin base
+        run: |
+          node -e "if (process.arch !== 'arm64' || process.versions.node.split('.')[0] !== '24') process.exit(1)"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+          shopt -s globstar nullglob
+          tests=()
+          for file in test/**/*.test.ts; do
+            if [[ "$file" != test/store/* ]]; then tests+=("$file"); fi
+          done
+          (( ${#tests[@]} > 0 ))
+          node --test "${tests[@]}"
+
+      - name: Construir la imagen, probar PostgreSQL 18 y arrancar sin IA
+        run: bash test/smoke/image.sh
+
+      - name: Probar la imagen por HTTPS con Chromium de escritorio y móvil
+        run: |
+          ./node_modules/.bin/playwright install --with-deps chromium
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=127.0.0.1' \
+            -addext 'subjectAltName=IP:127.0.0.1' \
+            -keyout "$RUNNER_TEMP/misio.key" -out "$RUNNER_TEMP/misio.pem"
+          test -s test/smoke/image.spec.ts
+          test -s test/mcp/panel.spec.ts
+          ./node_modules/.bin/playwright test
+          for project in escritorio movil; do
+            mkdir -p "$RUNNER_TEMP/capturas/$project"
+            for scenario in academia agenda; do
+              mapfile -d '' files < <(find "test-results/$project" -type f -name "$scenario.png" ! -path '*/attachments/*' -print0)
+              (( ${#files[@]} == 1 ))
+              test -s "${files[0]}"
+              cp "${files[0]}" "$RUNNER_TEMP/capturas/$project/$scenario.png"
+            done
+          done
+
+      - name: Conservar las cuatro capturas
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capturas-${{ github.sha }}
+          path: ${{ runner.temp }}/capturas/
+          if-no-files-found: error
+
+      - name: Guardar la imagen comprobada con su huella
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p "$RUNNER_TEMP/entrega"
+          cd "$RUNNER_TEMP/entrega"
+          base="misionero-$GITHUB_SHA-arm64"
+          image="misionero:$GITHUB_SHA"
+          [[ $(docker image inspect -f '{{.Id}}' "$image") == "$(cat "$RUNNER_TEMP/imagen.id")" ]]
+          cp "$RUNNER_TEMP/imagen.id" "$base.id"
+          docker save "$image" | gzip -n > "$base.tar.gz"
+          sha256sum "$base.tar.gz" > "$base.tar.gz.sha256"
+          sha256sum -c "$base.tar.gz.sha256"
+
+      - name: Conservar la imagen local etiquetada por commit
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: misionero-${{ github.sha }}-arm64
+          path: ${{ runner.temp }}/entrega/
+          if-no-files-found: error
+          compression-level: 0

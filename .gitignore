@@ -1,0 +1,10 @@
+node_modules/
+coverage/
+dist/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+!.env.example
+*.key
+*.pem
