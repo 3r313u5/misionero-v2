@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:18-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: misio
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_64_ADMIN}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    networks:
+      datos:
+        aliases:
+          - postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    cpus: 1.0
+    mem_limit: 512m
+    shm_size: 128m
+    pids_limit: 160
+    stop_grace_period: 60s
+
+networks:
+  datos:
+    internal: true
+
+volumes:
+  pgdata:
