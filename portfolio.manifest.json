@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "misionero-demo",
+  "kind": "product",
+  "order": 4,
+  "featured": true,
+  "title": "MisioNero",
+  "subtitle": "Reservas de clases y planificación de agenda",
+  "tagline": "Busca plaza para recuperar una clase o tres huecos para preparar una presentación. Tú decides si confirmas la propuesta.",
+  "category": "Planificación y toma de decisiones",
+  "phase": "Demo web con dos casos ficticios",
+  "status": "Vista previa técnica",
+  "statusTone": "amber",
+  "visual": "generic",
+  "demoUrl": "https://misionero.51.170.62.89.sslip.io",
+  "repoUrl": "https://github.com/3r313u5/misionero-v2",
+  "summary": "La clase del jueves está llena. ¿Te viene bien el viernes o puedes ampliar el grupo? MisioNero recalcula las opciones al cambiar las condiciones. Solo tú puedes confirmar o descartar la propuesta en la web. La demo usa datos ficticios y no modifica ningún calendario real.",
+  "liveNow": [
+    "En Academia, pulsa «Ajustar» y cambia de 6 a 7 las plazas del jueves. Al aplicar los cambios verás una plaza libre. Aún no has reservado.",
+    "En Agenda, excluye el sábado y después limita el horario a las 18:00. Los tres huecos de 45 minutos pasan al viernes, al domingo y al lunes.",
+    "En «Usar mi asistente» encontrarás la dirección del ejemplo público de MCP. Solo permite leer los dos casos iniciales, sin acceso a tu sesión."
+  ],
+  "nextUp": [
+    "Evaluar el chat de texto en español con un modelo real.",
+    "Comprobar por separado la vinculación, el panel y la revocación del acceso en Claude y en ChatGPT."
+  ],
+  "highlights": [
+    "«Revisar y decidir» muestra la opción que vas a confirmar. Si la propuesta ha cambiado, debes revisarla de nuevo. Repetir la confirmación no duplica la reserva.",
+    "Se ha comprobado el protocolo MCP y se ha probado el panel con un anfitrión simulado. La conexión y el panel siguen sin probarse en cuentas reales de Claude y ChatGPT.",
+    "En ARM64 se ejecutaron 123 pruebas sin omisiones, 31 de ellas en navegador."
+  ],
+  "stack": [
+    "TypeScript",
+    "Node.js 24",
+    "PostgreSQL 18",
+    "MCP Apps",
+    "Playwright"
+  ],
+  "ecosystemRole": "El conector MCP necesita tu autorización para consultar un caso de tu sesión y un permiso adicional para proponer cambios. No puede confirmar ni descartar propuestas.",
+  "connectsTo": [],
+  "liveHint": "Sesión de invitado de 24 horas · Controles manuales · Chat de texto desactivado"
+}

@@ -1,14 +1,16 @@
 # MisioNero
 
-**Un caso, dos formas de conversar y una sola decisión, que siempre es tuya.**
+**[Probar la demo](https://misionero.51.170.62.89.sslip.io/)** · [Academia](https://misionero.51.170.62.89.sslip.io/?scenario=academia) · [Agenda](https://misionero.51.170.62.89.sslip.io/?scenario=agenda)
 
-La clase del jueves está llena y alguien más quiere entrar. O necesitas tres huecos para preparar una presentación y cada vez que lo explicas cambias un detalle. MisioNero atiende ese tipo de caso desde dos sitios. Puedes contarlo en castellano en su web o pedírselo al asistente que ya usas, como Claude o ChatGPT. Los dos canales leen el mismo caso con la misma versión y ninguno reserva nada sin ti. La confirmación es un botón de la web, ligado a la propuesta exacta que tienes delante.
+La clase del jueves está llena y alguien más quiere entrar. O necesitas tres huecos para preparar una presentación y el sábado ya no te viene bien. En la web de MisioNero puedes cambiar las condiciones, comparar las opciones y decidir. Solo tú puedes confirmar o descartar la propuesta que tienes delante.
 
-> **Vista previa.** Los controles manuales del caso funcionan sin IA. La IA del chat web viene apagada de partida. Quedan pendientes la validación de calidad con un modelo real y la validación del conector en cada asistente, por separado. Los datos son ficticios y ninguna acción sale de la demostración.
+> **Vista previa técnica.** Ambos casos usan datos ficticios. El chat de texto de la web está desactivado. Puedes probar los controles manuales y consultar los ejemplos públicos de solo lectura mediante MCP. El panel se ha probado con un anfitrión simulado. La conexión y el panel siguen sin comprobarse en cuentas reales de Claude y ChatGPT.
 
 ## Una tarde en la academia
 
-La academia es ficticia y siempre parte del mismo estado. Quien coordina las clases tiene el grupo del jueves completo y una persona más que quiere entrar.
+En la demo, pulsa **Ajustar**, cambia las plazas del jueves de 6 a 7 y pulsa **Aplicar cambios**. Verás una plaza libre. Para ocuparla, elige el jueves, pulsa **Revisar y decidir** y después **Confirmar reserva**.
+
+La tabla describe el recorrido previsto con un asistente compatible, pendiente de validación en cuentas reales.
 
 | Paso | Qué haces | Qué ocurre |
 | --- | --- | --- |
@@ -19,17 +21,15 @@ La academia es ficticia y siempre parte del mismo estado. Quien coordina las cla
 | 5 | Eliges el jueves y pulsas **Confirmar reserva** | Queda una reserva ficticia y el jueves pasa a 7 de 7 en la web y en el panel. Repetir la confirmación no crea otra |
 | 6 | En **Usar mi asistente** pulsas **Revocar acceso** | La siguiente consulta del asistente con ese permiso se rechaza |
 
-Sin asistente, los pasos 2 y 3 se hacen en la propia web con **Ajustar condiciones** o, si la IA está activa, escribiendo «¿Y si ampliamos el jueves a 7 plazas?».
-
 ## Y en tu agenda
 
-Preparas una presentación y buscas tres huecos de 45 minutos, uno por día. Desde el chat o desde los controles excluyes el sábado y después pides terminar antes de las 18:00. La versión 3 conserva las dos correcciones y propone el viernes de 17:00 a 17:45, el domingo de 09:00 a 09:45 y el lunes de 15:00 a 15:45. Confirmas o descartas el plan completo y ningún calendario real cambia.
+Preparas una presentación y buscas tres huecos de 45 minutos, uno por día. En **Ajustar**, excluye el sábado y aplica los cambios. Vuelve a **Ajustar** y fija las 18:00 en **Hasta**. La versión 3 conserva las dos correcciones y propone el viernes de 17:00 a 17:45, el domingo de 09:00 a 09:45 y el lunes de 15:00 a 15:45. Confirmas o descartas el plan completo y ningún calendario real cambia.
 
 ## Dos vías hacia el mismo caso
 
-**La web de MisioNero.** Escribes con tus palabras y la IA pregunta lo que falta, interpreta correcciones y explica las opciones. Cada mensaje exige marcar el consentimiento para enviarlo, con los datos del caso, a Cloudflare Workers AI. El modelo solo puede sugerir una corrección incremental, que el dominio valida antes de aplicarla. Si la IA está apagada o se agota su cuota, la web lo indica y los controles siguen disponibles. Nunca se simula una respuesta.
+**La web de MisioNero.** El chat, desactivado en la demo, está diseñado para interpretar correcciones y explicar las opciones. Cada mensaje exige marcar el consentimiento para enviarlo, con los datos del caso, a Cloudflare Workers AI. El modelo solo puede sugerir una corrección incremental, que el dominio valida antes de aplicarla. Si la IA está apagada o se agota su cuota, la web lo indica y los controles siguen disponibles. Nunca se simula una respuesta.
 
-**El asistente que ya usas.** Trabajas desde tu conversación, con el modelo y la interfaz de tu asistente. Si el cliente admite MCP Apps ves un panel interactivo y, si no, un texto equivalente con un enlace a la web.
+**El asistente que ya usas.** El conector ofrece un panel interactivo para clientes compatibles con MCP Apps y un texto equivalente con un enlace a la web. El siguiente flujo requiere que el cliente admita la vinculación del caso.
 
 - **Qué ganas.** No cambias de herramienta para consultar el caso o proponer un ajuste, y el resultado queda en el mismo caso que revisas en la web.
 - **Qué ve.** Solo el caso que eliges en el navegador, con sus reglas, opciones, versión y decisión. No ve el historial del chat web, el otro escenario ni identificadores de sesión. El permiso mínimo es de lectura y proponer exige marcarlo aparte. Ningún permiso permite confirmar.
@@ -111,7 +111,8 @@ Para levantar el servicio completo hacen falta PostgreSQL 18 aprovisionado con s
 
 | Parte | Situación |
 | --- | --- |
-| Reglas, controles manuales y decisión única | Implementados, con pruebas en memoria y en PostgreSQL |
-| Chat web | Implementado y apagado de partida. Falta medir su calidad con el modelo real según el criterio de [IA del chat web](docs/ia.md) |
-| Conector y panel | Implementados, con pruebas de protocolo y un anfitrión simulado. Falta validar cada asistente por separado |
-| Entrega | Imagen ARM64 y plantillas preparadas. Cada despliegue exige sus propias comprobaciones |
+| Web | Demo publicada con dos casos ficticios. Se han comprobado el cambio de aforo del jueves y los límites de la sesión de invitado de 24 horas |
+| Chat de texto | Desactivado en la demo. Falta medir su calidad con un modelo real según el criterio de [IA del chat web](docs/ia.md) |
+| Protocolo MCP | Se han comprobado la lectura de ambos ejemplos públicos, el recurso del panel y la exigencia de autorización para acceder a un caso de la sesión |
+| Panel | Probado con un anfitrión simulado. La vinculación y el panel están pendientes de prueba en cuentas reales de Claude y de ChatGPT |
+| [Pruebas en ARM64](.github/workflows/arm64.yml) | 123 pruebas ejecutadas sin omisiones, incluidas 31 en navegador. El detalle está en la [versión y sus comprobaciones](https://github.com/3r313u5/misionero-v2/releases/tag/v0.1.0-preview.1) |
