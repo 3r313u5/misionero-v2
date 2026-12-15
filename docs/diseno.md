@@ -82,7 +82,7 @@ La aplicación síncrona conserva en un único proceso la identidad del invitado
 
 ## Ejecución
 
-Un proceso Node 24 en un contenedor Linux ARM64 sirve la web, la API y el conector. PostgreSQL 18 ocupa un clúster exclusivo en red privada, sin puerto publicado. La migración se ejecuta aparte con el rol propietario y el servicio usa un rol con los permisos justos. `GET /healthz` y `GET /readyz` no consultan al modelo. Al apagarse, el servicio deja de aceptar peticiones, espera a las que están en curso, detiene la purga y cierra la base. Los pasos están en [Servicio HTTP](../src/web/README.md) y [Entrega en Linux ARM64](despliegue.md).
+Un proceso Node 24 en un contenedor Linux ARM64 sirve la web, la API y el conector. PostgreSQL 18 ocupa un clúster exclusivo en red privada, sin puerto publicado. La web y la base son dos recursos de despliegue con variables independientes, porque Coolify entrega a cada componente todas las de su recurso y la web no debe recibir la clave del administrador. La migración se ejecuta aparte con el rol propietario y el servicio usa un rol con los permisos justos. `GET /healthz` y `GET /readyz` no consultan al modelo. Al apagarse, el servicio deja de aceptar peticiones, espera a las que están en curso, detiene la purga y cierra la base. Los pasos están en [Servicio HTTP](../src/web/README.md) y [Entrega en Linux ARM64](despliegue.md).
 
 ## Lo que aún falta comprobar
 

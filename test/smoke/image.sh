@@ -19,10 +19,13 @@ for role in ADMIN OWNER APP; do
 done
 unset password
 
-compose=(docker compose -p misio-ci -f deploy/compose.yaml -f test/smoke/compose.ci.yaml)
+# Dos proyectos, como los dos recursos del despliegue. Solo comparten la red de datos.
+export DATABASE_URL="postgresql://misio_app:$SERVICE_PASSWORD_64_APP@postgres:5432/misio_test"
+data_compose=(docker compose -p misio-ci -f deploy/compose.postgres.yaml -f test/smoke/compose.ci.postgres.yaml)
+web_compose=(docker compose -p misio-ci-web -f deploy/compose.yaml -f test/smoke/compose.ci.yaml)
 docker compose -f deploy/compose.postgres.yaml config --quiet
 docker compose -f deploy/compose.yaml config --quiet
-"${compose[@]}" up -d --wait --wait-timeout 90 postgres
+"${data_compose[@]}" up -d --wait --wait-timeout 90 postgres
 bash deploy/db.sh provision
 bash deploy/db.sh migrate
 
@@ -37,8 +40,9 @@ docker run --rm --network "$MISIO_NETWORK" --user "$(id -u):$(id -g)" \
 unset TEST_DATABASE_URL TEST_MIGRATION_DATABASE_URL
 
 unset SERVICE_PASSWORD_64_OWNER
-"${compose[@]}" up -d --wait --wait-timeout 90 web
-web=$("${compose[@]}" ps -q web)
+export -n SERVICE_PASSWORD_64_ADMIN SERVICE_PASSWORD_64_APP
+"${web_compose[@]}" up -d --wait --wait-timeout 90 web
+web=$("${web_compose[@]}" ps -q web)
 [[ $(docker inspect -f '{{.Image}}' "$web") == "$(cat "$RUNNER_TEMP/imagen.id")" ]]
 docker exec "$web" node -e '
   if (!URL.canParse(process.env.DATABASE_URL)) process.exit(1)
@@ -49,4 +53,7 @@ docker exec "$web" node -e '
     throw Error("Comprueba los permisos y las variables de la web")
   }
 '
+# La clave del administrador tampoco puede figurar con otro nombre en la configuración de la web.
+web_config=$(docker inspect "$web")
+[[ $web_config != *"$SERVICE_PASSWORD_64_ADMIN"* ]]
 echo "MISIO_WEB_CONTAINER=$(docker inspect -f '{{.Id}}' "$web")" >> "$GITHUB_ENV"
