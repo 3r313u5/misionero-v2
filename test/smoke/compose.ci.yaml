@@ -1,12 +1,8 @@
 # Solo para el runner efímero. El proxy TLS escucha en su interfaz local.
 services:
-  postgres:
-    environment:
-      POSTGRES_DB: misio_test
   web:
     ports:
       - "127.0.0.1:3000:3000"
     environment:
-      DATABASE_URL: postgresql://misio_app:${SERVICE_PASSWORD_64_APP}@postgres:5432/misio_test
       MCP_ENABLED: "true"
       MCP_CLIENTS: "[]"

@@ -1,0 +1,5 @@
+# Solo para el runner efímero, en un proyecto distinto del de la web.
+services:
+  postgres:
+    environment:
+      POSTGRES_DB: misio_test
