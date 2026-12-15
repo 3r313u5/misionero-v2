@@ -23,8 +23,9 @@ li strong,li small{display:block}details{margin-top:.7rem}summary{cursor:pointer
 label{display:grid;flex:1;gap:.3rem;min-width:7rem;font-size:.87rem}
 form .row,fieldset{margin:.6rem 0}fieldset{border:0;padding:0}legend{font-size:.87rem}
 #days label{display:inline-flex;align-items:center;min-width:0;margin-right:.65rem;padding:.3rem 0}
-input,select,button,a{font:inherit;border:1px solid #496481;border-radius:.57rem;padding:.55rem .68rem;
+input,select,textarea,button,a{font:inherit;border:1px solid #496481;border-radius:.57rem;padding:.55rem .68rem;
 background:#0b1c2f;color:inherit;min-width:0}input[type=checkbox]{accent-color:#84edcb;margin:0}
+textarea{width:100%;resize:vertical;overflow-wrap:anywhere;scroll-margin:.5rem}
 button,a{font-weight:650;cursor:pointer;text-decoration:none;text-align:center}
 a,button[type=submit]{color:#09192b;background:#84edcb;border-color:transparent}
 button:hover,a:hover{border-color:white}button:disabled{opacity:.6;cursor:progress}
@@ -64,6 +65,7 @@ const body = `
 <a id="review" target="_blank" rel="noopener noreferrer"></a></footer>
 </section>
 <p id="notice" role="status">Esperando el caso del asistente…</p>
+<textarea id="address" aria-label="Dirección del caso" aria-describedby="notice" rows="2" readonly hidden></textarea>
 </main>`
 
 const controller = `
@@ -73,6 +75,7 @@ const form = document.querySelector('form')
 const notice = byId('notice')
 const refresh = byId('refresh')
 const review = byId('review')
+const address = byId('address')
 const editor = byId('editor')
 const days = ['lunes','martes','miércoles','jueves','viernes','sábado','domingo']
 let current, busy = false, generation = 0
@@ -115,6 +118,7 @@ function render(result) {
   list.previousElementSibling.hidden = !data.proposals.length
   review.href = origin + '/?scenario=' + data.scenario
   review.textContent = data.action
+  address.hidden = true
   byId('case').hidden = false
   editor.hidden = example || !data.canPropose || !!data.decision
   editor.open = false
@@ -158,13 +162,24 @@ async function call(name, args) {
 }
 refresh.onclick = () => example ? call('ver_ejemplo', { scenario: current.scenario }) : call('ver_caso', {})
 review.onclick = async event => {
-  if (!app.getHostCapabilities()?.openLinks) return
   event.preventDefault()
-  try {
-    if ((await app.openLink({ url: review.href })).isError) throw new Error()
-  } catch {
-    notice.textContent = 'Abre el enlace de la respuesta en el navegador donde autorizaste el caso.'
+  if (app.getHostCapabilities()?.openLinks) {
+    const revision = generation
+    try {
+      const result = await app.openLink({ url: review.href })
+      if (!result.isError) return
+    } catch {
+      // Si falla la comunicación, se ofrece la misma salida que ante un rechazo.
+    }
+    if (revision !== generation) return
   }
+  notice.textContent = 'Abre esta dirección o el enlace de la respuesta ' +
+    (example ? 'en tu navegador.' : 'en el navegador donde autorizaste el caso.')
+  address.value = review.href
+  address.hidden = false
+  address.focus()
+  address.select()
+  address.scrollIntoView({ block: 'nearest' })
 }
 // Un iframe aislado sin allow-forms bloquea el envío antes de emitir submit. El clic, también
 // el que genera Intro en un campo, siempre llega. Se valida aquí y se evita el envío nativo.

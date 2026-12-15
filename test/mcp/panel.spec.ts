@@ -13,7 +13,15 @@ function literal(value: unknown) {
 // Anfitrión de prueba. El iframe intercambia mensajes MCP Apps con la implementación
 // oficial y el anfitrión reenvía cada acción al servidor real de la prueba en memoria.
 // Por defecto solo concede allow-scripts, el mínimo con el que debe funcionar el panel.
-async function openPanel(page: Page, scenario: Scenario, example = false, sandbox = 'allow-scripts') {
+async function openPanel(page: Page, scenario: Scenario, options: {
+  example?: boolean
+  sandbox?: string
+  openLinks?: 'ausente' | 'rechazo' | 'error'
+} = {}) {
+  const { example = false, sandbox = 'allow-scripts', openLinks } = options
+  const hostCapabilities = { serverTools: {}, openLinks: openLinks === 'ausente' ? undefined : {} }
+  const linkReply = openLinks === 'error' ? { error: { code: -32603, message: 'Apertura fallida' } } :
+    { result: openLinks === 'rechazo' ? { isError: true } : {} }
   const { connect, authorize, web } = protocol()
   const { client } = await connect(example ? undefined : await authorize(true, scenario))
   const [resource] = (await client.listResources()).resources
@@ -37,7 +45,7 @@ async function openPanel(page: Page, scenario: Scenario, example = false, sandbo
       const send = message => frame.contentWindow.postMessage({ jsonrpc: '2.0', ...message }, '*')
       if (method === 'ui/initialize') {
         send({ id, result: { protocolVersion: params.protocolVersion,
-          hostInfo: { name: 'Prueba', version: '1' }, hostCapabilities: { serverTools: {}, openLinks: {} },
+          hostInfo: { name: 'Prueba', version: '1' }, hostCapabilities: ${literal(hostCapabilities)},
           hostContext: {} } })
       } else if (method === 'ui/notifications/initialized') {
         send({ method: 'ui/notifications/tool-result', params: ${literal(result)} })
@@ -45,14 +53,14 @@ async function openPanel(page: Page, scenario: Scenario, example = false, sandbo
         send({ id, result: await window.invokeTool(params) })
       } else if (method === 'ui/open-link') {
         document.querySelector('output').textContent = params.url
-        send({ id, result: {} })
+        send({ id, ...${literal(linkReply)} })
       }
     })
     frame.srcdoc = ${literal(content.text)}
     </script>`)
   const panel = page.frameLocator('iframe')
   await expect(panel.getByRole('heading', { level: 1 })).toHaveText(scenario === 'academia' ? 'Academia' : 'Agenda')
-  return { panel, client, calls, web }
+  return { panel, client, calls, web, result }
 }
 
 test('Academia con teclado, actualización explícita y revisión web segura', async ({ page }) => {
@@ -71,6 +79,7 @@ test('Academia con teclado, actualización explícita y revisión web segura', a
     const link = panel.getByRole('link')
     await link.press('Enter')
     await expect(page.locator('output')).toHaveText(origin + '/?scenario=academia')
+    await expect(panel.getByRole('textbox', { name: 'Dirección del caso' })).toBeHidden()
     await web.decide('invitado-a', 'academia', { version: 2, optionId: 'jueves', action: 'confirm' })
     await panel.getByRole('button', { name: 'Actualizar' }).press('Enter')
     // La decisión aparece en el estado del caso y se anuncia en el aviso accesible.
@@ -84,6 +93,30 @@ test('Academia con teclado, actualización explícita y revisión web segura', a
     await client.close()
   }
 })
+
+for (const openLinks of ['ausente', 'rechazo', 'error'] as const) {
+  test('Revisión con teclado en un iframe sin ventanas emergentes · openLinks ' + openLinks, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    const { panel, calls, client, result } = await openPanel(page, 'agenda', { openLinks })
+    try {
+      const url = origin + '/?scenario=agenda'
+      expect(result.content).toEqual([{ type: 'text', text: expect.stringContaining(url) }])
+      await panel.getByRole('link', { name: 'Revisar el caso en la web' }).press('Enter')
+      const address = panel.getByRole('textbox', { name: 'Dirección del caso' })
+      await expect(address).toBeInViewport({ ratio: 1 })
+      await expect(address).toHaveValue(url)
+      await expect(address).toHaveJSProperty('readOnly', true)
+      await expect(address).toBeFocused()
+      await expect(address).toHaveJSProperty('selectionStart', 0)
+      await expect(address).toHaveJSProperty('selectionEnd', url.length)
+      await expect(panel.getByRole('status')).toContainText('navegador donde autorizaste el caso')
+      await expect(page.locator('output')).toHaveText(openLinks === 'ausente' ? '' : url)
+      expect(calls).toHaveLength(0)
+    } finally {
+      await client.close()
+    }
+  })
+}
 
 test('Agenda permite excluir un día y corregir una hora sin reenviar todo el caso', async ({ page }) => {
   const { panel, calls, client } = await openPanel(page, 'agenda')
@@ -103,7 +136,7 @@ test('Agenda permite excluir un día y corregir una hora sin reenviar todo el ca
 
 for (const sandbox of ['allow-scripts', 'allow-scripts allow-forms']) {
   test('Intro valida los campos y envía una sola propuesta con ' + sandbox, async ({ page }) => {
-    const { panel, calls, client, web } = await openPanel(page, 'agenda', false, sandbox)
+    const { panel, calls, client, web } = await openPanel(page, 'agenda', { sandbox })
     try {
       await panel.getByText('Proponer cambios').click()
       const minutes = panel.getByLabel('Minutos')
@@ -126,13 +159,18 @@ for (const sandbox of ['allow-scripts', 'allow-scripts allow-forms']) {
   })
 }
 
-test('El panel público solo permite refrescar el ejemplo ficticio', async ({ page }) => {
-  const { panel, calls, client } = await openPanel(page, 'agenda', true)
+test('El panel público permite actualizar el ejemplo y muestra la dirección sin exigir autorización', async ({ page }) => {
+  const { panel, calls, client } = await openPanel(page, 'agenda', { example: true, openLinks: 'ausente' })
   try {
     await expect(panel.getByText('Ejemplo ficticio · Solo lectura')).toBeVisible()
     await expect(panel.getByText('Proponer cambios')).toBeHidden()
+    await panel.getByRole('link', { name: 'Abrir un caso propio en la web' }).click()
+    const address = panel.getByRole('textbox', { name: 'Dirección del caso' })
+    await expect(address).toHaveValue(origin + '/?scenario=agenda')
+    await expect(panel.getByRole('status')).toContainText('en tu navegador')
     await panel.getByRole('button', { name: 'Actualizar' }).click()
     await expect(panel.getByRole('status')).toContainText('Caso actualizado')
+    await expect(address).toBeHidden()
     expect(calls).toEqual([{ name: 'ver_ejemplo', arguments: { scenario: 'agenda' } }])
   } finally {
     await client.close()
