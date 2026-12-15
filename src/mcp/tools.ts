@@ -6,7 +6,6 @@ import {
 import { z } from 'zod'
 import { DomainError } from '../contracts/index.ts'
 import type { CaseView, Mcp, Scenario } from '../contracts/index.ts'
-import { panel } from './panel.ts'
 
 const days = z.array(z.enum(['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'])).min(1).max(7)
 const hour = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
@@ -85,7 +84,8 @@ function failure(error: unknown): CallToolResult {
 }
 
 // El transporte sin estado crea este servidor para una única solicitud ya autenticada.
-export function createMcpServer(mcp: Mcp, origin: string, channel: Channel) {
+// El panel llega generado y es idéntico para todos los visitantes.
+export function createMcpServer(mcp: Mcp, origin: string, panel: string, channel: Channel) {
   const server = new McpServer({ name: 'misionero', version: '0.1.0' })
   const uri = channel.example ? 'ui://misionero/ejemplo.html' : 'ui://misionero/caso.html'
   const ui = {
@@ -93,7 +93,7 @@ export function createMcpServer(mcp: Mcp, origin: string, channel: Channel) {
     csp: { connectDomains: [], resourceDomains: [], frameDomains: [], baseUriDomains: [] },
   }
   registerAppResource(server, 'MisioNero', uri, { _meta: { ui } }, async () => ({
-    contents: [{ uri, mimeType: RESOURCE_MIME_TYPE, text: panel(origin, channel.example), _meta: { ui } }],
+    contents: [{ uri, mimeType: RESOURCE_MIME_TYPE, text: panel, _meta: { ui } }],
   }))
 
   function tool(write: boolean) {

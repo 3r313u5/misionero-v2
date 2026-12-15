@@ -9,7 +9,8 @@ import { z } from 'zod'
 import { DomainError } from '../contracts/index.ts'
 import type { McpConfig } from './clients.ts'
 import { consentCss, consentScript } from './consent.ts'
-import { consent, createProvider, opaque, state } from './provider.ts'
+import { minuteLimits } from './limits.ts'
+import { consent, createProvider, digest, opaque, state } from './provider.ts'
 import type { McpDeps } from './deps.ts'
 
 const exchange = z.strictObject({
@@ -23,6 +24,12 @@ const revoke = z.strictObject({
 
 function fail(res: Response, error = 'invalid_request') {
   res.status(400).json({ error })
+}
+
+function refuse(res: Response, error: unknown) {
+  if (error instanceof DomainError) res.status(error.status).json({ error: 'access_denied' })
+  else if (error instanceof OAuthError) fail(res, error.errorCode)
+  else res.status(500).json({ error: 'server_error' })
 }
 
 export function authRouter(deps: McpDeps, config: McpConfig) {
@@ -86,24 +93,36 @@ export function authRouter(deps: McpDeps, config: McpConfig) {
 
   router.get('/oauth/consent.js', (_req, res) => res.type('js').send(consentScript))
   router.get('/oauth/consent.css', (_req, res) => res.type('css').send(consentCss))
-  router.post(['/oauth/bind', '/oauth/consent'], express.json({ limit: '8kb', inflate: false }), async (req, res) => {
+  const allow = minuteLimits()
+  const admit: RequestHandler = (req, res, next) => {
     try {
-      if (!req.is('application/json') || req.get('origin') !== deps.origin) throw new DomainError('FORBIDDEN')
+      // Sin perfiles no puede haber solicitudes que vincular ni motivo para leer la sesión.
+      if (!config.mcpLink || !req.is('application/json') || req.get('origin') !== deps.origin) {
+        throw new DomainError('FORBIDDEN')
+      }
       deps.checkCsrf(req)
-      const guestId = await deps.guestId(req)
+    } catch (error) {
+      return refuse(res, error)
+    }
+    // La cabecera ya comprobada se deriva de la cookie e identifica la sesión sin leer la base.
+    // Una cookie inventada también supera esa comprobación, por lo que hace falta un total.
+    const key = digest('limit', req.get('x-csrf-token') ?? '')
+    if (allow(res, ['consent', 300], ['consent/' + key, 30])) next()
+  }
+  const json = express.json({ limit: '8kb', inflate: false })
+  router.post(['/oauth/bind', '/oauth/consent'], admit, json, async (req, res) => {
+    try {
       if (req.path === '/oauth/bind') {
         const input = z.strictObject({ request: opaque }).safeParse(req.body)
         if (!input.success) return fail(res)
-        res.json(await bind(input.data.request, guestId))
+        res.json(await bind(input.data.request, await deps.guestId(req)))
       } else {
         const input = consent.safeParse(req.body)
         if (!input.success) return fail(res)
-        res.json(await decide(input.data, guestId))
+        res.json(await decide(input.data, await deps.guestId(req)))
       }
     } catch (error) {
-      if (error instanceof DomainError) res.status(error.status).json({ error: 'access_denied' })
-      else if (error instanceof OAuthError) fail(res, error.errorCode)
-      else res.status(500).json({ error: 'server_error' })
+      refuse(res, error)
     }
   })
   return { router, provider, audience, issuer }

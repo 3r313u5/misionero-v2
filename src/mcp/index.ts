@@ -5,6 +5,9 @@ import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middlew
 import { getOAuthProtectedResourceMetadataUrl } from '@modelcontextprotocol/sdk/server/auth/router.js'
 import { readMcpConfig } from './clients.ts'
 import { authRouter } from './auth-router.ts'
+import { knownKeys, minuteLimits } from './limits.ts'
+import { panel } from './panel.ts'
+import { digest } from './provider.ts'
 import { createMcpServer } from './tools.ts'
 import type { McpDeps } from './deps.ts'
 
@@ -19,17 +22,43 @@ export function mountMcp(app: Express, deps: McpDeps, config = readMcpConfig(pro
   }
   const { router, provider, audience } = authRouter(deps, config)
   const resourceMetadataUrl = getOAuthProtectedResourceMetadataUrl(new URL(audience))
+  // Solo dependen del origen configurado. Se generan al montar y no guardan nada de la petición.
+  const examplePanel = panel(deps.origin, true)
+  const casePanel = panel(deps.origin, false)
+  const allow = minuteLimits()
+  const verified = knownKeys()
   const authenticate = requireBearerAuth({
-    verifier: provider, requiredScopes: ['case:read'], expectedResource: new URL(audience), resourceMetadataUrl,
+    verifier: {
+      async verifyAccessToken(token) {
+        const key = digest('limit', token)
+        try {
+          const auth = await provider.verifyAccessToken(token)
+          verified.add(key, auth.expiresAt! * 1000)
+          return auth
+        } catch (error) {
+          verified.delete(key)
+          throw error
+        }
+      },
+    },
+    requiredScopes: ['case:read'], expectedResource: new URL(audience), resourceMetadataUrl,
   })
   const bearer: RequestHandler = (req, res, next) => {
     // El middleware del SDK separa la cabecera por espacios. No aceptar campos sobrantes.
+    // Sin perfiles ninguna credencial puede ser válida y no hace falta consultar el almacén.
     const header = req.get('authorization')
-    if (header !== undefined && (!/^Bearer [A-Za-z0-9_-]{43}$/i.test(header) ||
-      (req.headersDistinct.authorization?.length ?? 0) > 1)) {
-      res.set('WWW-Authenticate', `Bearer error="invalid_token", scope="case:read", resource_metadata="${resourceMetadataUrl}"`)
-      return res.status(401).json({ error: 'invalid_token' })
+    if (header !== undefined) {
+      if (!config.mcpLink || !/^Bearer [A-Za-z0-9_-]{43}$/i.test(header) ||
+        (req.headersDistinct.authorization?.length ?? 0) > 1) {
+        res.set('WWW-Authenticate', `Bearer error="invalid_token", scope="case:read", resource_metadata="${resourceMetadataUrl}"`)
+        return res.status(401).json({ error: 'invalid_token' })
+      }
+      // Las credenciales inventadas agotan su propio total, no el de los casos ya vinculados.
+      const key = digest('limit', header.slice('Bearer '.length))
+      if (!(verified.has(key) ? allow(res, ['verified', 600], ['verified/' + key, 120]) :
+        allow(res, ['new', 300], ['new/' + key, 10]))) return
     }
+    // Sin cabecera, el SDK responde en memoria con el 401 que inicia el descubrimiento.
     return authenticate(req, res, next)
   }
 
@@ -47,7 +76,7 @@ export function mountMcp(app: Express, deps: McpDeps, config = readMcpConfig(pro
     let server
     if (req.path === '/mcp/example') {
       if (req.headers.authorization !== undefined) return res.status(400).end()
-      server = createMcpServer(deps.mcp, deps.origin, { example: true })
+      server = createMcpServer(deps.mcp, deps.origin, examplePanel, { example: true })
     } else {
       const auth = req.auth
       const grantId = auth?.extra?.grantId
@@ -60,7 +89,7 @@ export function mountMcp(app: Express, deps: McpDeps, config = readMcpConfig(pro
           `resource_metadata="${resourceMetadataUrl}"`)
         return res.status(403).json({ error: 'insufficient_scope' })
       }
-      server = createMcpServer(deps.mcp, deps.origin, {
+      server = createMcpServer(deps.mcp, deps.origin, casePanel, {
         example: false, grantId, scenario, canPropose, expiresAt: auth.expiresAt * 1000,
       })
     }
@@ -69,8 +98,11 @@ export function mountMcp(app: Express, deps: McpDeps, config = readMcpConfig(pro
     await server.connect(http)
     await http.handleRequest(req, res, req.body)
   }
-  router.all('/mcp', json, bearer, transport)
-  router.all('/mcp/example', json, transport)
+  // La cuota y la credencial se comprueban antes de interpretar el cuerpo.
+  router.all('/mcp', bearer, json, transport)
+  router.all('/mcp/example', (_req, res, next) => {
+    if (allow(res, ['example', 300])) next()
+  }, json, transport)
   const safeError: ErrorRequestHandler = (error, _req, res, _next) => {
     if (res.headersSent) return res.end()
     const status = [400, 413, 415].includes(error?.status) ? error.status : 500

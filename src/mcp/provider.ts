@@ -13,7 +13,7 @@ import { showConsent } from './consent.ts'
 import type { McpDeps } from './deps.ts'
 
 const nonce = () => randomBytes(32).toString('base64url')
-const digest = (purpose: string, value: string) =>
+export const digest = (purpose: string, value: string) =>
   createHash('sha256').update(purpose + ':' + value).digest('hex')
 export const opaque = z.string().regex(/^[A-Za-z0-9_-]{43}$/)
 export const state = z.string().regex(/^[\x20-\x7e]{1,1024}$/)
