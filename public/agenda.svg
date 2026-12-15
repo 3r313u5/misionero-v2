@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 202 124" fill="none">
+  <defs>
+    <linearGradient id="page" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#effffb"/><stop offset="1" stop-color="#8fbdcf"/>
+    </linearGradient>
+    <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#7ff2d1"/><stop offset="1" stop-color="#30bba7"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="104" cy="66" rx="95" ry="27" transform="rotate(-20 104 66)" stroke="#375569" stroke-dasharray="3 5"/>
+    <path d="m32 98 99 19 46-28L79 73z" fill="#07121e"/>
+    <g stroke="#0a1c30" stroke-width="2">
+      <path d="m69 13 83 14 8 71-21 7-87-16z" fill="#336284"/>
+      <path d="m67 13 80 13q6 1 4 7l-21 69q-2 6-8 5L39 93q-6-1-4-7l23-67q2-7 9-6Z" fill="#228976"/>
+      <path d="m62 13 81 13q6 1 4 7l-21 65q-2 6-8 5L37 90q-6-1-4-7l21-65q2-6 8-5Z" fill="url(#page)"/>
+      <path d="m62 13 81 13q6 1 4 7l-4 14-94-15 5-14q2-6 8-5Z" fill="url(#frame)"/>
+      <path d="M73 23q2-22 12-10m27 16q2-21 12-10" stroke-width="5"/>
+      <path d="M73 22q2-20 12-10m27 16q2-20 12-10" stroke="#99c7dc" stroke-width="2"/>
+    </g>
+    <g fill="#4a7990" transform="matrix(1 .16 -.32 1 61 43)">
+      <rect width="12" height="9" rx="2"/><rect x="18" width="12" height="9" rx="2"/>
+      <rect x="36" width="12" height="9" rx="2"/><rect x="54" width="12" height="9" rx="2"/>
+      <rect y="15" width="12" height="9" rx="2"/><rect x="36" y="15" width="12" height="9" rx="2"/>
+      <rect y="30" width="12" height="9" rx="2"/><rect x="18" y="30" width="12" height="9" rx="2"/>
+      <rect x="36" y="30" width="12" height="9" rx="2"/>
+      <circle cx="24" cy="19" r="8" fill="#0c735f"/><path d="m20 19 3 3 5-6" stroke="#c1ffed" stroke-width="2"/>
+    </g>
+    <circle cx="143" cy="84" r="30" fill="#1d445a" stroke="#0b1c2d" stroke-width="3"/>
+    <circle cx="141" cy="82" r="26" fill="#113145" stroke="#7cf2cf" stroke-width="4"/>
+    <path d="M141 66v16l12 7" stroke="#e0faf6" stroke-width="3"/>
+    <circle cx="141" cy="82" r="3" fill="#7cf2cf"/>
+    <path d="m22 49 4-10 10-4-10-3-4-10-3 10-10 3 10 4zm151-20 2-6 6-2-6-2-2-6-2 6-6 2 6 2z" fill="#7df2ce"/>
+    <path d="M29 100h8m-4-4v8m146-43h10m-5-5v10" stroke="#6b9bca" stroke-width="2"/>
+  </g>
+</svg>

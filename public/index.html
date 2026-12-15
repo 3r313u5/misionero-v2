@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b1828">
+  <title>MisioNero</title>
+  <link rel="icon" href="/marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#caso">Saltar al caso</a>
+  <header class="masthead">
+    <div class="wrap bar">
+      <div class="brand"><img src="/marca.svg" alt="" width="34" height="34">MisioNero</div>
+      <div class="account">
+        <span class="sample">Datos ficticios</span>
+        <button id="session" type="button" class="quiet" aria-haspopup="dialog">
+          <svg aria-hidden="true" class="icon"><use href="/icons.svg#user"></use></svg>
+          Invitado
+          <svg aria-hidden="true" class="icon small"><use href="/icons.svg#down"></use></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap workspace">
+    <nav aria-label="Casos de ejemplo">
+      <h2 class="eyebrow">Casos de ejemplo</h2>
+      <div class="cases">
+        <a href="/?scenario=academia" data-case="academia">
+          <svg aria-hidden="true" class="icon"><use href="/icons.svg#cap"></use></svg>
+          Academia
+        </a>
+        <a href="/?scenario=agenda" data-case="agenda">
+          <svg aria-hidden="true" class="icon"><use href="/icons.svg#calendar"></use></svg>
+          Agenda
+        </a>
+      </div>
+    </nav>
+    <section id="caso" aria-label="Caso actual" tabindex="-1">
+      <noscript>Activa JavaScript para consultar las propuestas y decidir en MisioNero.</noscript>
+      <p class="sr" role="status" id="status"></p>
+      <div role="alert" id="notice"></div>
+      <div id="thread" aria-busy="true">
+        <p class="loading">Cargando el caso…</p>
+      </div>
+    </section>
+    <aside id="team" aria-label="Equipo del caso"></aside>
+  </main>
+
+  <dialog id="modal" aria-labelledby="modal-title">
+    <header>
+      <h2 id="modal-title"></h2>
+      <button type="button" id="close" class="quiet" aria-label="Cerrar">
+        <svg aria-hidden="true" class="icon"><use href="/icons.svg#close"></use></svg>
+      </button>
+    </header>
+    <div id="content"></div>
+    <div id="feedback" role="status"></div>
+  </dialog>
+</body>
+</html>
